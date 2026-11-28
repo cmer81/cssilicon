@@ -35,3 +35,24 @@ test_metal_renderer_keeps_color_correction() {
   # Metal renderer must not turn colour correction off
   hasnt "$out" "mat_colorcorrection" "Metal renderer args"
 }
+test_borderless_window_by_default() {
+  # exclusive fullscreen made CS:S ask Windows for 60 Hz whatever -refresh said; Wine then switched the display and
+  # captured every screen, blacking out a second monitor (2026-11-28). A borderless window at the display's size
+  # never changes the mode.
+  out=$(css_cmd)
+  has "$out" "-windowed -noborder" "borderless window by default"
+}
+test_player_window_mode_wins() {
+  has "$(css_cmd)" "-windowed -noborder" "guard: ours are there by default"
+  out=$(css_cmd -fullscreen)
+  hasnt "$out" "-windowed" "player asked for fullscreen"
+  for mode in -windowed -noborder; do
+    out=$(css_cmd "$mode")
+    hasnt "$out" "-windowed -noborder" "player's $mode alone, none of ours"
+    has "$out" " $mode" "player's $mode kept"
+  done
+}
+test_no_borderless_without_display_tool() {
+  out=$(NO_TOOL=/nonexistent css_cmd)
+  hasnt "$out" "-noborder" "no tool: the game decides"
+}

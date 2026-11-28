@@ -45,8 +45,13 @@ A new launcher option needs:
 
 ## Game arguments
 
-`css.sh` always passes `-refresh <display rate>` from `displaymode current`. Without it, fullscreen picks the first
-mode of that size, which is the 60 Hz one under the Metal renderer.
+`css.sh` runs the game as a **borderless window** (`-windowed -noborder`) at the display's size, unless the player's
+launch options pick a window mode (`-fullscreen`, `-windowed`, `-noborder`, `-sw`). Exclusive fullscreen made the
+engine ask Windows for 60 Hz even with `-refresh 160` on a 160 Hz display (Wine `+system` trace, 2026-11-28): Wine
+then switched the display and captured every screen, which blacks out a second monitor. The borderless window never
+calls `ChangeDisplaySettings`.
+
+`css.sh` still passes `-refresh <display rate>` from `displaymode current`, for a player who forces `-fullscreen`.
 
 A `-w`/`-h` in the player's launch options replaces ours: Source reads only the first occurrence.
 

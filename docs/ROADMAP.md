@@ -35,6 +35,12 @@ ze_simpsons, ze_ffxii_mt_bur_snow and online. It has not been validated as syste
       ZE server — DXVK ~60 fps; Metal 1440p GPU 11–12 ms (51–56 fps), 1080p 7.6–8 ms (66–80 fps).
 - [ ] Smoke-test on other Macs: MacBook built-in displays (ProMotion and not, odd HiDPI sizes like 1512×982) and a
       laptop with an external monitor in both orders.
+- [x] Two monitors + BetterDisplay (2026-11-28): the renderer kept only 512 display modes (BetterDisplay offered 1157),
+      so 1920×1080 was missing and the game fell back to 1600×1200; exclusive fullscreen asked for 60 Hz and Wine's
+      mode switch blacked out the second monitor. Fixed: no mode cap, borderless window by default.
+- [ ] Borderless window with two monitors: check the cursor stays on the game display during fast flicks (owner).
+- [ ] Exclusive fullscreen (`-fullscreen`): find out whether the engine asks for 60 Hz on single-display setups too,
+      with DXVK and Metal (`WINEDEBUG=+system` shows the `ChangeDisplaySettings` request).
 
 ## Minor fixes from the v0.1.0 review
 
