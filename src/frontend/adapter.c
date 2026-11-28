@@ -59,7 +59,9 @@ static void unseen(const char *what, uint32_t a, uint32_t b, uint32_t c, uint32_
 
 /* ---------------------------------------------------------------- display modes (X8R8G8B8 only: all TF2 enumerates) */
 typedef struct { UINT w, h, hz; } mode_t_;
-static mode_t_ modes[512]; static UINT nmodes; static int modes_done;
+/* No fixed cap: display tools such as BetterDisplay's flexible scaling make one display offer over 1000 modes. Wine
+ * lists them smallest first, so a 512-entry array dropped 1920x1080 and the game fell back to 1600x1200 (2026-11-28). */
+static mode_t_ *modes; static UINT nmodes, cap_modes; static int modes_done;
 static int cmp_mode(const void *x, const void *y)
 {
     const mode_t_ *a = x, *b = y;
@@ -72,16 +74,24 @@ static void load_modes(void)
     if (modes_done) return;
     modes_done = 1;
     DEVMODEW dm;
-    for (DWORD i = 0; nmodes < 512; i++) {
+    for (DWORD i = 0; ; i++) {
         memset(&dm, 0, sizeof dm); dm.dmSize = sizeof dm;
         if (!EnumDisplaySettingsW(NULL, i, &dm)) break;
         if (dm.dmBitsPerPel != 32 || dm.dmDisplayFrequency < 2) continue;
         int dup = 0;
         for (UINT k = 0; k < nmodes; k++)
             if (modes[k].w == dm.dmPelsWidth && modes[k].h == dm.dmPelsHeight && modes[k].hz == dm.dmDisplayFrequency) { dup = 1; break; }
-        if (!dup) modes[nmodes++] = (mode_t_){ dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency };
+        if (dup) continue;
+        if (nmodes == cap_modes) {
+            UINT cap = cap_modes ? cap_modes * 2 : 256;
+            mode_t_ *grown = modes ? HeapReAlloc(GetProcessHeap(), 0, modes, cap * sizeof *modes)
+                                   : HeapAlloc(GetProcessHeap(), 0, cap * sizeof *modes);
+            if (!grown) { logmsg("adapter: out of memory after %u display modes, list truncated\n", nmodes); break; }
+            modes = grown; cap_modes = cap;
+        }
+        modes[nmodes++] = (mode_t_){ dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency };
     }
-    qsort(modes, nmodes, sizeof *modes, cmp_mode);
+    if (nmodes) qsort(modes, nmodes, sizeof *modes, cmp_mode);
     logmsg("adapter: %u display modes (X8R8G8B8)\n", nmodes);
 }
 

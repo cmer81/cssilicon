@@ -78,8 +78,8 @@ apply_mic() {
 [ "${CSS_TUNED:-1}" = 1 ] && "$CSSMT_ROOT/scripts/presets.sh" auto >/dev/null 2>&1
 
 # game size and rate follow the display (scripts/play.sh has already switched it if the launcher asked for a resolution
-# or a refresh rate), so nothing is tied to one Mac. Fullscreen must be given the rate: the engine otherwise takes the
-# first mode of that size, the 60 Hz one under the Metal renderer. A size in the launch options (-w/-h) wins: Source
+# or a refresh rate), so nothing is tied to one Mac. The rate is still passed for a player who asks for -fullscreen
+# (it helped at 120 Hz on the M1, not at 160 Hz, see below). A size in the launch options (-w/-h) wins: Source
 # reads the first -w/-h only. Without the displaymode tool the game's own video settings decide.
 DM="${CSS_DISPLAYMODE:-$CSSMT_ROOT/build/tools/displaymode}"
 cur=(); [ -x "$DM" ] && read -r -a cur <<< "$("$DM" current 2>/dev/null)"
@@ -90,6 +90,13 @@ case " $* " in
      elif [ ${#cur[@]} = 3 ]; then game_args+=(-w "${cur[0]}" -h "${cur[1]}"); fi ;;
 esac
 [ ${#cur[@]} = 3 ] && game_args+=(-refresh "${cur[2]}")
+# Borderless window at that size rather than exclusive fullscreen: fullscreen made the engine ask Windows for 60 Hz
+# even with -refresh 160 on a 160 Hz display, so Wine switched the display and captured every screen (a second
+# monitor went black, 2026-11-28). The window covers the display (play.sh has already switched it to the game's size)
+# and leaves its mode alone. A window mode in the launch options wins.
+if [ ${#cur[@]} = 3 ]; then
+  case " $* " in *" -fullscreen "*|*" -windowed "*|*" -noborder "*|*" -sw "*) ;; *) game_args+=(-windowed -noborder) ;; esac
+fi
 [ "${CSS_DRY_RUN:-0}" = 1 ] && { echo "game: ${game_args[*]} $*"; exit 0; }   # tests
 
 # Steam overlay (launcher setting, CSS_STEAM_OVERLAY=1, DXVK only): Steam only injects its overlay into games it starts
